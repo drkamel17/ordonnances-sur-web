@@ -25,6 +25,7 @@
   border: 1px solid #dadce0;
   border-radius: 10px;
   box-shadow: 0 10px 30px rgba(0,0,0,.18);
+  cursor: default;
 }
 @media (max-width: 720px) {
   .ddi-panel { top: auto; bottom: 0; right: 0; left: 0; width: 100%; max-width: 100%; max-height: 60vh; border-radius: 10px 10px 0 0; }
@@ -41,9 +42,11 @@
   background: #263238;
   color: #fff;
   border-radius: 10px 10px 0 0;
+  cursor: move;
 }
 .ddi-panel__title { font-weight: 600; cursor: pointer; letter-spacing: .2px; }
-.ddi-panel__close {
+.ddi-panel__close,
+.ddi-panel__minimize {
   flex: 0 0 auto;
   width: 22px; height: 22px;
   border: none;
@@ -54,7 +57,8 @@
   line-height: 1;
   cursor: pointer;
 }
-.ddi-panel__close:hover { background: rgba(255,255,255,.34); }
+.ddi-panel__close:hover,
+.ddi-panel__minimize:hover { background: rgba(255,255,255,.34); }
 
 .ddi-panel--collapsed .ddi-panel__body,
 .ddi-panel--collapsed .ddi-panel__foot { display: none; }
@@ -138,7 +142,27 @@
   cursor: pointer;
   vertical-align: middle;
 }
-.ddi-toggle--on { background: #188038; }
+/* Bouton flottant pour rouvrir le panneau lorsqu'il est fermé */
+.ddi-reopen-btn {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 200000;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-family: "Segoe UI", Inter, Roboto, system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: #263238;
+  border: none;
+  border-radius: 20px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.2);
+  cursor: pointer;
+}
+.ddi-reopen-btn:hover { background: #37474f; }
 
 /* Badge rouge injecté dans la ligne du tableau (interaction majeure). */
 .ddi-row-flag {

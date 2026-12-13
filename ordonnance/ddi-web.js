@@ -3,10 +3,12 @@
    --------------------------------------------------------------------------
    Adaptation pour la page ord.html du projet ordonnances-sur-web.
    
-   - Lit window.DDI_DATA (fourni par ddi-data.js chargé avant ce script).
-   - Surveille le tableau d'ordonnance (#ordonnance-table tbody).
-   - Affiche un panneau flottant et des alertes "majeures" dans les lignes.
-   - État (activé/désactivé) persisté dans localStorage.
+   Améliorations demandées :
+   1. Glissement (Drag & Drop) du panneau par son en-tête.
+   2. Fermeture complète du panneau avec un bouton dédié, et un badge flottant
+      "⚠️ DDI" pour le rouvrir à tout moment.
+   3. Interrupteur d'activation / désactivation (dans le panneau, mémorisé,
+      et raccourci Ctrl+Shift+D).
    ========================================================================== */
 (function () {
   "use strict";
@@ -18,7 +20,9 @@
   }
 
   const STORAGE_KEY = "dem_ddi_web_enabled";
+  const CLOSED_KEY = "dem_ddi_web_closed";
   let ddiActive = localStorage.getItem(STORAGE_KEY) !== "false";
+  let isClosed = localStorage.getItem(CLOSED_KEY) === "true";
 
   const PAIR = DATA.pair;
   const KEYS = new Set(DATA.keys || []);
@@ -95,42 +99,99 @@
     return { state: worst, recs: Array.from(found.values())[0] };
   }
 
-  /* ---------------- rendu ---------------- */
+  /* ---------------- rendu & UI ---------------- */
   let panel = null;
+  let reopenBtn = null;
+
+  function ensureReopenBtn() {
+    if (reopenBtn && document.body.contains(reopenBtn)) return reopenBtn;
+    reopenBtn = document.createElement('button');
+    reopenBtn.type = 'button';
+    reopenBtn.className = 'ddi-reopen-btn';
+    reopenBtn.innerHTML = '<i class="fas fa-pills"></i> Afficher DDI';
+    reopenBtn.title = 'Afficher le panneau des interactions médicamenteuses';
+    reopenBtn.style.display = isClosed ? 'flex' : 'none';
+    reopenBtn.addEventListener('click', () => {
+      isClosed = false;
+      localStorage.setItem(CLOSED_KEY, 'false');
+      reopenBtn.style.display = 'none';
+      if (panel) panel.style.display = 'block';
+      render();
+    });
+    document.body.appendChild(reopenBtn);
+    return reopenBtn;
+  }
+
   function ensurePanel() {
+    ensureReopenBtn();
     if (panel && document.body.contains(panel)) return panel;
     panel = document.createElement('div');
     panel.className = 'ddi-panel';
+    panel.style.display = isClosed ? 'none' : 'block';
     panel.innerHTML =
       '<div class="ddi-panel__head">' +
-        '<span class="ddi-panel__title">Interactions médicamenteuses</span>' +
-        '<button type="button" class="ddi-panel__close" title="Masquer">×</button>' +
+        '<span class="ddi-panel__title" title="Glisser pour déplacer">Interactions médicamenteuses ☰</span>' +
+        '<div style="display:flex; align-items:center; gap:4px;">' +
+          '<button type="button" class="ddi-panel__minimize" title="Réduire/Agrandir">_</button>' +
+          '<button type="button" class="ddi-panel__close" title="Fermer le panneau">×</button>' +
+        '</div>' +
       '</div>' +
       '<div class="ddi-panel__body"></div>' +
       '<div class="ddi-panel__foot">Base : Août 2023. ' +
       '<button class="ddi-toggle ' + (ddiActive ? 'ddi-toggle--on' : '') + '">' + 
       (ddiActive ? 'Activé' : 'Désactivé') + '</button></div>';
     document.body.appendChild(panel);
-    
-    panel.querySelector('.ddi-panel__close').addEventListener('click', () => {
-      panel.classList.add('ddi-panel--collapsed');
+
+    // 1) Glissement (Drag & Drop) par l'en-tête
+    const head = panel.querySelector('.ddi-panel__head');
+    let isDragging = false, startX = 0, startY = 0, initialLeft = 0, initialTop = 0;
+
+    head.addEventListener('mousedown', (e) => {
+      if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
+      isDragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      const rect = panel.getBoundingClientRect();
+      initialLeft = rect.left;
+      initialTop = rect.top;
+      panel.style.right = 'auto';
+      panel.style.left = initialLeft + 'px';
+      panel.style.top = initialTop + 'px';
+      e.preventDefault();
     });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      panel.style.left = Math.max(0, Math.min(window.innerWidth - 100, initialLeft + dx)) + 'px';
+      panel.style.top = Math.max(0, Math.min(window.innerHeight - 50, initialTop + dy)) + 'px';
+    });
+
+    document.addEventListener('mouseup', () => { isDragging = false; });
+
+    // 2) Fermeture complète (le badge dans le tableau reste actif)
+    panel.querySelector('.ddi-panel__close').addEventListener('click', () => {
+      isClosed = true;
+      localStorage.setItem(CLOSED_KEY, 'true');
+      panel.style.display = 'none';
+      if (reopenBtn) reopenBtn.style.display = 'flex';
+    });
+
+    // Réduire / Agrandir le corps
+    panel.querySelector('.ddi-panel__minimize').addEventListener('click', () => {
+      panel.classList.toggle('ddi-panel--collapsed');
+    });
+
     panel.querySelector('.ddi-panel__title').addEventListener('click', () => {
       panel.classList.remove('ddi-panel--collapsed');
     });
+
+    // 3) Interrupteur d'activation / désactivation
     panel.querySelector('.ddi-toggle').addEventListener('click', function() {
-      ddiActive = !ddiActive;
-      localStorage.setItem(STORAGE_KEY, ddiActive);
-      this.classList.toggle('ddi-toggle--on', ddiActive);
-      this.textContent = ddiActive ? 'Activé' : 'Désactivé';
-      if (!ddiActive) {
-        document.querySelector('.ddi-panel__body').innerHTML = '<div class="ddi-empty">Désactivé.</div>';
-        clearRowFlags();
-        document.title = document.title.replace(/ \(.*\)\s*$/, '');
-      } else {
-        render();
-      }
+      toggleDdi(!ddiActive);
     });
+
     panel.addEventListener('click', (ev) => {
       const btn = ev.target.closest('.ddi-src-btn');
       if (!btn) return;
@@ -139,8 +200,35 @@
       if (pg && !isNaN(pg)) url += '#page=' + pg;
       window.open(url, '_blank');
     });
+
     return panel;
   }
+
+  function toggleDdi(state) {
+    ddiActive = state;
+    localStorage.setItem(STORAGE_KEY, ddiActive);
+    const btn = document.querySelector('.ddi-toggle');
+    if (btn) {
+      btn.classList.toggle('ddi-toggle--on', ddiActive);
+      btn.textContent = ddiActive ? 'Activé' : 'Désactivé';
+    }
+    if (!ddiActive) {
+      const body = document.querySelector('.ddi-panel__body');
+      if (body) body.innerHTML = '<div class="ddi-empty">Désactivé (Ctrl+Shift+D pour activer).</div>';
+      clearRowFlags();
+      document.title = document.title.replace(/ \(.*\)\s*$/, '');
+    } else {
+      render();
+    }
+  }
+
+  // Raccourci clavier global : Ctrl + Shift + D pour activer/désactiver
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'D' || e.key === 'd')) {
+      e.preventDefault();
+      toggleDdi(!ddiActive);
+    }
+  });
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, (c) =>
@@ -179,7 +267,6 @@
   }
 
   function render() {
-    if (!ddiActive) return;
     const table = document.querySelector('#ordonnance-table');
     if (!table) return;
     const rows = Array.from(table.querySelectorAll('tbody tr'));
@@ -195,14 +282,7 @@
       meds.push({ label, keys: resolveLabel(label) });
     });
 
-    const body = ensurePanel().querySelector('.ddi-panel__body');
-    if (meds.length === 0) {
-      body.innerHTML = '<div class="ddi-empty">Rien à vérifier.</div>';
-      clearRowFlags();
-      document.title = document.title.replace(/ \(.*\)\s*$/, '');
-      return;
-    }
-
+    // Calcul des paires
     const items = [];
     const seenPair = new Set();
     for (let i = 0; i < meds.length; i++) {
@@ -223,12 +303,27 @@
       }
     }
 
-    body.innerHTML = items.map(cardHtml).join('');
     const nMajor = items.filter(i => i.state === 'major').length;
-    if (nMajor) document.title = document.title.replace(/ \(.*\)\s*$/, '') + ' ⚠ ' + nMajor + ' inter. majeure(s)';
-    else document.title = document.title.replace(/ \(.*\)\s*$/, '');
 
+    // --- Mise à jour du panneau (seulement si ouvert et DDI activé) ---
+    if (!isClosed && ddiActive) {
+      const body = ensurePanel().querySelector('.ddi-panel__body');
+      if (meds.length === 0) {
+        body.innerHTML = '<div class="ddi-empty">Rien à vérifier.</div>';
+      } else {
+        body.innerHTML = items.map(cardHtml).join('');
+      }
+    }
+
+    // --- Titre de l'onglet : seulement si DDI activé (le badge reste utile même panneau fermé) ---
+    if (ddiActive) {
+      if (nMajor) document.title = document.title.replace(/ \(.*\)\s*$/, '') + ' ⚠ ' + nMajor + ' inter. majeure(s)';
+      else document.title = document.title.replace(/ \(.*\)\s*$/, '');
+    }
+
+    // --- Badge rouge dans le tableau : seulement si DDI activé (même panneau fermé) ---
     clearRowFlags();
+    if (!ddiActive) return;
     const majorPartners = new Map();
     items.forEach(it => {
       if (it.state !== 'major') return;
@@ -255,7 +350,7 @@
 
   let lastSig = '';
   function tick() {
-    if (!ddiActive) return;
+    if (!ddiActive) return;   // DDI désactivé = aucun calcul (panneau fermé ou non)
     const table = document.querySelector('#ordonnance-table');
     if (!table) return;
     const parts = [];
@@ -263,8 +358,15 @@
     const sig = parts.sort().join('|') + table.querySelectorAll('tr').length;
     if (sig !== lastSig) {
       lastSig = sig;
-      render();
+      render();   // met à jour le panneau (s'il est ouvert) et les badges du tableau
     }
+  }
+
+  // Initialisation au chargement
+  ensureReopenBtn();
+  if (!isClosed && ddiActive) {
+    ensurePanel();
+    tick();
   }
 
   setInterval(tick, 1000);
