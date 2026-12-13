@@ -1,0 +1,161 @@
+/* ==========================================================================
+   DDI - Détection des interactions médicamenteuses (site ordonnances-sur-web)
+   --------------------------------------------------------------------------
+   Styles du module ddi.js (site web, sans extension) pour la page
+   ord.html. Ajout purement additif : ne touche ni styles.css ni ord.js.
+
+   Le panneau flottant est injecté en haut à droite ; le badge rouge
+   "Interaction majeure" est inséré dans chaque ligne du tableau qui
+   contient un médicament impliqué dans une interaction majeure.
+   ========================================================================== */
+
+.ddi-panel {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  max-height: 78vh;
+  overflow: auto;
+  z-index: 200000;
+  font-family: "Segoe UI", Inter, Roboto, system-ui, sans-serif;
+  font-size: 12px;
+  color: #202124;
+  background: #fff;
+  border: 1px solid #dadce0;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.18);
+}
+@media (max-width: 720px) {
+  .ddi-panel { top: auto; bottom: 0; right: 0; left: 0; width: 100%; max-width: 100%; max-height: 60vh; border-radius: 10px 10px 0 0; }
+}
+
+.ddi-panel__head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  background: #263238;
+  color: #fff;
+  border-radius: 10px 10px 0 0;
+}
+.ddi-panel__title { font-weight: 600; cursor: pointer; letter-spacing: .2px; }
+.ddi-panel__close {
+  flex: 0 0 auto;
+  width: 22px; height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255,255,255,.18);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ddi-panel__close:hover { background: rgba(255,255,255,.34); }
+
+.ddi-panel--collapsed .ddi-panel__body,
+.ddi-panel--collapsed .ddi-panel__foot { display: none; }
+
+.ddi-panel__body { padding: 10px; }
+.ddi-empty { color: #5f6368; text-align: center; padding: 14px 4px; }
+
+.ddi-card {
+  border: 1px solid #dadce0;
+  border-left: 4px solid #9aa0a6;
+  border-radius: 8px;
+  padding: 9px 10px;
+  margin: 8px 0;
+  background: #fff;
+}
+.ddi-card--major    { border-left-color: #d93025; background: #fdecea; }
+.ddi-card--moderate { border-left-color: #e8710a; background: #fff4e5; }
+.ddi-card--none     { border-left-color: #188038; background: #e6f4ea; }
+.ddi-card--na       { border-left-color: #e8710a; background: #fff4e5; }
+
+.ddi-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  color: #fff;
+  background: #9aa0a6;
+  margin-bottom: 6px;
+}
+.ddi-card--major    .ddi-tag { background: #d93025; }
+.ddi-card--moderate .ddi-tag { background: #e8710a; }
+.ddi-card--none     .ddi-tag { background: #188038; }
+.ddi-card--na       .ddi-tag { background: #e8710a; }
+
+.ddi-pair { font-size: 13px; font-weight: 700; margin: 0 0 5px; }
+.ddi-x { color: #5f6368; font-weight: 400; margin: 0 5px; }
+.ddi-mols { font-size: 11px; color: #5f6368; margin: 1px 0 5px; }
+.ddi-row { font-size: 12px; line-height: 1.5; margin: 4px 0; }
+.ddi-row b { color: #5f6368; font-weight: 600; }
+.ddi-src { color: #5f6368; }
+
+.ddi-src-btn {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  font-family: inherit;
+  color: #1a73e8;
+  background: #e8f0fe;
+  border: 1px solid #c5dcfc;
+  border-radius: 4px;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.ddi-src-btn:hover { background: #d2e3fc; }
+.ddi-src-btn:active { background: #c5dcfc; }
+
+.ddi-panel__foot {
+  position: sticky;
+  bottom: 0;
+  padding: 7px 12px;
+  background: #f1f3f4;
+  color: #5f6368;
+  font-size: 10px;
+  line-height: 1.5;
+  border-top: 1px solid #e8eaed;
+  border-radius: 0 0 10px 10px;
+}
+.ddi-toggle {
+  margin-right: 6px;
+  padding: 1px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #fff;
+  background: #9aa0a6;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.ddi-toggle--on { background: #188038; }
+
+/* Badge rouge injecté dans la ligne du tableau (interaction majeure). */
+.ddi-row-flag {
+  display: inline-block;
+  margin: 0 6px 0 0;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: .2px;
+  color: #d93025;
+  background: #fdecea;
+  border: 1px solid #f5c6c2;
+  border-radius: 10px;
+  vertical-align: middle;
+  white-space: nowrap;
+  cursor: help;
+}
+.ddi-row-flag:hover { animation: ddi-flag-pulse 1s ease-in-out infinite; }
+@keyframes ddi-flag-pulse { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
