@@ -139,7 +139,7 @@
       '<div class="ddi-panel__body"></div>' +
       '<div class="ddi-panel__foot">Base : Août 2023. ' +
       '<button class="ddi-toggle ' + (ddiActive ? 'ddi-toggle--on' : '') + '">' + 
-      (ddiActive ? 'Activé' : 'Désactivé') + '</button></div>';
+      (ddiActive ? 'Désactiver' : 'Activer') + '</button></div>';
     document.body.appendChild(panel);
 
     // 1) Glissement (Drag & Drop) par l'en-tête
@@ -210,11 +210,11 @@
     const btn = document.querySelector('.ddi-toggle');
     if (btn) {
       btn.classList.toggle('ddi-toggle--on', ddiActive);
-      btn.textContent = ddiActive ? 'Activé' : 'Désactivé';
+      btn.textContent = ddiActive ? 'Désactiver' : 'Activer';
     }
     if (!ddiActive) {
       const body = document.querySelector('.ddi-panel__body');
-      if (body) body.innerHTML = '<div class="ddi-empty">Désactivé (Ctrl+Shift+D pour activer).</div>';
+      if (body) body.innerHTML = '<div class="ddi-empty">DDI désactivé (Ctrl+Shift+D pour activer).</div>';
       clearRowFlags();
       document.title = document.title.replace(/ \(.*\)\s*$/, '');
     } else {
